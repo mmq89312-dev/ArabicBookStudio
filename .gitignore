@@ -1,0 +1,47 @@
+﻿# --- مجلدات البناء والتغليف ---
+build/
+dist/
+dist_signed/
+dist_zip_pkg/
+installer_output/
+
+# --- الكاش والأرشيف ---
+__pycache__/
+*.py[cod]
+_archive_patches/
+_work/
+
+# --- ملفات الحزم والتنفيذ ---
+*.zip
+*.exe
+*.msi
+*.7z
+
+# --- الإعدادات الشخصية والمفاتيح ---
+gemini_config.json
+token_wallet.json
+pending_books.json
+.env
+*.env
+
+# --- السجلات والنسخ الاحتياطية ---
+*.log
+diag.txt
+*.bak
+*.bak_*
+*.pre_sync.bak
+
+# --- مخلفات قديمة ---
+netlify.toml
+
+# --- كتب تجريبية وخطوط ---
+*.docx
+*.epub
+*.ttf
+*.otf
+*.pdf
+!ArabicBookStudio_User_Guide_v2.1.pdf
+
+# --- نظام ويندوز ---
+Thumbs.db
+desktop.ini

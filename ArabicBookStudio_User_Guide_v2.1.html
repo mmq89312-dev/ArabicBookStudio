@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"/>
+<title>دليل التشغيل والاستخدام المصور — برنامج ArabicBookStudio (الإصدار 2.1)</title>
+<style>
+  @page { size: A4; margin: 14mm; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 0;
+    background: #f5f2eb;
+    color: #1c2421;
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    line-height: 1.65;
+  }
+  .page {
+    max-width: 960px;
+    margin: 18px auto;
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 26px 30px;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.07);
+    page-break-after: always;
+  }
+  .page:last-child { page-break-after: auto; }
+  .hero {
+    background: linear-gradient(135deg, #10372c 0%, #1b5040 100%);
+    color: #ffffff;
+    padding: 20px 24px;
+    border-radius: 10px;
+    border-bottom: 4px solid #c89b54;
+    margin-bottom: 18px;
+  }
+  .hero h1 { margin: 0 0 6px; font-size: 24px; }
+  .hero p { margin: 0; font-size: 14px; color: #dbe8e2; }
+  .meta {
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: #f0d399;
+    font-weight: 700;
+  }
+  h2 {
+    color: #123d30;
+    font-size: 19px;
+    margin: 14px 0 8px;
+    padding-bottom: 5px;
+    border-bottom: 2px solid #e4dccb;
+  }
+  h3 { color: #1b5040; font-size: 15.5px; margin: 12px 0 4px; }
+  p, li { font-size: 14px; color: #2b3531; }
+  ul, ol { margin: 6px 0 12px; padding-right: 22px; }
+  li { margin-bottom: 4px; }
+  .shot {
+    margin: 12px 0 6px;
+    border: 1px solid #d7cfc0;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #fafafa;
+  }
+  .shot img { display: block; width: 100%; height: auto; }
+  .cap {
+    font-size: 12.5px;
+    color: #55615c;
+    background: #f4f1ea;
+    padding: 6px 10px;
+    border-top: 1px solid #e2dbcd;
+    text-align: center;
+  }
+  .tip {
+    background: #fbf6ec;
+    border-right: 4px solid #c89b54;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 13.5px;
+    margin: 10px 0;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+    font-size: 13.5px;
+  }
+  th, td {
+    border: 1px solid #ded7c9;
+    padding: 8px 10px;
+    text-align: right;
+    vertical-align: top;
+  }
+  th { background: #123d30; color: #ffffff; }
+  @media print {
+    body { background: #ffffff; }
+    .page { margin: 0; box-shadow: none; border-radius: 0; padding: 10px 6px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- الصفحة 1: الغلاف ونظرة عامة على الشاشة الرئيسية -->
+<div class="page">
+  <div class="hero">
+    <h1>دليل التشغيل والاستخدام المصوّر — ArabicBookStudio</h1>
+    <p>شرح عملي خطوة بخطوة بالصور الفعلية من داخل البرنامج: التحويل، التنسيق، الإعدادات، استكمال الكتب، وتخصيص المظهر</p>
+    <div class="meta">الإصدار: 2.1 الاحترافي &nbsp;|&nbsp; النظام: Windows &nbsp;|&nbsp; الصيغ: PDF • EPUB 3 • KFX • DOCX</div>
+  </div>
+
+  <h2>١. الشاشة الرئيسية: «التحويل والرقمنة»</h2>
+  <p>عند تشغيل البرنامج ستظهر لك الواجهة العربية الرئيسية الموضحة أدناه، والتي تجمع خطوات الرقمنة والتصدير في شاشة واحدة مع شريط جانبي داكن على اليمين للتنقل بين التبويبات الستة.</p>
+
+  <div class="shot">
+    <img src="screenshots_guide/01_convert_main.png" alt="الشاشة الرئيسية — التحويل والرقمنة">
+    <div class="cap">شكل (١): شاشة «التحويل والرقمنة» وتظهر فيها حقول الكتاب ومجلد المخرجات، فحص التوكنز، نطاق الصفحات، صيغ التصدير الأربع (PDF، EPUB، KFX، DOCX)، وأزرار بدء التحويل ودمج الدفعات.</div>
+  </div>
+
+  <ol>
+    <li><strong>اختيار الكتاب ومجلد الحفظ:</strong> اضغط <strong>استعراض</strong> لاختيار ملف الـ PDF المصوّر، و<strong>اختيار</strong> لتحديد مجلد المخرجات.</li>
+    <li><strong>تقدير التوكنز والتكلفة:</strong> اضغط <strong>فحص دقيق للكتاب</strong> لحساب الاستهلاك والتكلفة التقديرية قبل البدء (نحو 170,000 إلى 250,000 توكن لكل 100 صفحة — قرابة 0.6 دولار / 0.184 د.ك).</li>
+    <li><strong>نطاق الصفحات وصيغ التصدير:</strong> اختر <strong>الكتاب كاملاً دفعة واحدة</strong> أو حدد نطاق صفحات، ثم فعّل الصيغ المطلوبة: <strong>PDF</strong>، <strong>EPUB</strong>، <strong>KFX</strong>، و<strong>ملف وورد قابل للتعديل (DOCX)</strong>.</li>
+    <li><strong>التحويل ودمج الدفعات:</strong> اضغط <strong>بدء التحويل والتنسيق</strong>، أو استخدم <strong>دمج الدفعات في كتاب واحد</strong> لتجميع الصفحات المحوّلة سابقاً دون استهلاك أي توكنز إضافية.</li>
+  </ol>
+
+  <div class="tip"><strong>معلومة مهمة:</strong> تفعيل أكثر من صيغة معاً لا يزيد وقت الرقمنة ولا يستهلك أي توكن إضافي؛ لأن الذكاء الاصطناعي يقرأ الكتاب مرة واحدة فقط، ثم يولّد البرنامج كل الصيغ محلياً.</div>
+</div>
+
+<!-- الصفحة 2: تنسيق وإخراج الكتاب -->
+<div class="page">
+  <h2>٢. تبويب «تنسيق وإخراج الكتاب»</h2>
+  <p>من هذا التبويب يمكنك التحكم في الشكل الطباعي الموحّد للكتاب قبل بدء التصدير.</p>
+
+  <div class="shot">
+    <img src="screenshots_guide/02_layout_format.png" alt="تبويب تنسيق وإخراج الكتاب">
+    <div class="cap">شكل (٢): شاشة «تنسيق وإخراج الكتاب» لضبط المقاس الطباعي والخط وخيارات التنسيق التلقائي.</div>
+  </div>
+
+  <ul>
+    <li><strong>مقاس الصفحة:</strong> اختر بين <strong>A5 مقاس الكتب القياسي (148 × 210 مم)</strong> أو <strong>A4 مقاس الورق الكبير (210 × 297 مم)</strong>.</li>
+    <li><strong>خط المتن الرئيسي وحجمه:</strong> افتراضياً <strong>Traditional Arabic</strong> بحجم <strong>16</strong>، ويمكنك تعديله حسب رغبتك.</li>
+    <li><strong>خيارات التنسيق التلقائي:</strong>
+      <ul>
+        <li>دمج الفقرات المقطوعة بين الصفحات تلقائياً لانسيابية القراءة.</li>
+        <li>تخطي الصفحات البيضاء الفارغة محلياً لتوفير التوكنز والوقت.</li>
+        <li>إظهار رقم الصفحة الأصلية داخل المتن للتوثيق عند الحاجة.</li>
+      </ul>
+    </li>
+    <li>بعد تعديل أي خيار، اضغط <strong>حفظ إعدادات التنسيق</strong> لتثبيته.</li>
+  </ul>
+</div>
+
+<!-- الصفحة 3: مفتاح API والإعدادات -->
+<div class="page">
+  <h2>٣. تبويب «مفتاح API والإعدادات»</h2>
+  <p>يتيح لك هذا التبويب ضبط سرعة المعالجة وإدخال مفتاح الاتصال السحابي الخاص بك من <strong>Google AI Studio</strong>.</p>
+
+  <div class="shot">
+    <img src="screenshots_guide/03_api_settings.png" alt="تبويب مفتاح API والإعدادات">
+    <div class="cap">شكل (٣): شاشة «مفتاح API والإعدادات» لضبط السرعة، إدخال المفتاح، وفتح صفحة الفوترة أو دليل رصيد 10$ الشهري.</div>
+  </div>
+
+  <ul>
+    <li><strong>محرك المعالجة وسرعة التحويل:</strong> اختر <strong>متوازنة (2)</strong> للاستقرار على الباقة المجانية، أو <strong>سريعة (4)</strong> / <strong>فائقة (6)</strong> بعد تفعيل الفوترة.</li>
+    <li><strong>مفتاح الاتصال السحابي:</strong> الصق مفتاحك من منصة قوقل واضغط <strong>حفظ الكل</strong> (ويمكنك استخدام زر <strong>إظهار</strong> للتحقق منه).</li>
+    <li><strong>روابط سريعة أسفل الشاشة:</strong> زر <strong>فتح صفحة المفاتيح والفوترة</strong> للانتقال المباشر إلى Google AI Studio، وزر <strong>دليل رصيد 10$ الشهري (بالصور)</strong> لمشتركي باقة Google AI Pro.</li>
+  </ul>
+</div>
+
+<!-- الصفحة 4: الدليل والإرشادات + كتب قيد الإنجاز -->
+<div class="page">
+  <h2>٤. تبويب «الدليل والإرشادات»</h2>
+  <p>مرجع سريع داخل البرنامج يوضح خطوات استخراج مفتاح جيميناي المجاني، وآلية عمل الفوترة، وأفضل الإعدادات لتحويل كتاب كامل بدقة عالية.</p>
+
+  <div class="shot">
+    <img src="screenshots_guide/04_guide_help.jpg" alt="تبويب الدليل والإرشادات">
+    <div class="cap">شكل (٤): شاشة «الدليل والإرشادات» وتضم الإرشادات المدمجة لاستخراج المفتاح وضبط السرعة.</div>
+  </div>
+
+  <h2>٥. تبويب «كتب قيد الإنجاز» والحد اليومي</h2>
+  <p>يحفظ البرنامج تلقائياً أي كتاب بدأ تحويله كاملاً وتوقف عند الحد اليومي أو تم إيقافه مؤقتاً، لتكمله في اليوم التالي دون إعادة استهلاك التوكنز.</p>
+
+  <div class="shot">
+    <img src="screenshots_guide/05_in_progress.png" alt="تبويب كتب قيد الإنجاز">
+    <div class="cap">شكل (٥): شاشة «كتب قيد الإنجاز والحد اليومي» لمتابعة الصفحات المحوّلة اليوم وإدارة الكتب غير المكتملة.</div>
+  </div>
+</div>
+
+<!-- الصفحة 5: المظهر والثيم + ملخص المخرجات -->
+<div class="page">
+  <h2>٦. تبويب «المظهر والثيم»</h2>
+  <p>يتيح لك التبديل بين الوضع الفاتح والداكن واختيار لون الخلفية المريح لعينيك مع ثبات الشريط الجانبي الزمردي والهوية الذهبية.</p>
+
+  <div class="shot">
+    <img src="screenshots_guide/06_theme_appearance.png" alt="تبويب المظهر والثيم">
+    <div class="cap">شكل (٦): شاشة «المظهر والثيم وألوان الخلفية» لاختيار الوضع الفاتح/الداكن أو لون خلفية مخصص.</div>
+  </div>
+
+  <h2>٧. ماذا تستلم بعد اكتمال التحويل؟</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:28%;">الملف الناتج</th>
+        <th>وصفه وكيفية الاستفادة منه</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>نسخة طباعية (.pdf)</strong></td>
+        <td>منسّقة بمقاس الكتاب (A5 أو A4) مع الهوامش السفلية وفهرس الموضوعات، جاهزة للطباعة أو القراءة المباشرة.</td>
+      </tr>
+      <tr>
+        <td><strong>كتاب إلكتروني (.epub)</strong></td>
+        <td>ملف مرن (EPUB 3) يتكيف مع شاشات الهواتف والأجهزة اللوحية والقارئات الإلكترونية مع دعم البحث وتكبير الخط.</td>
+      </tr>
+      <tr>
+        <td><strong>كتاب كيندل (.kfx)</strong></td>
+        <td>صيغة مخصّصة متوافقة مع أجهزة وتطبيقات Amazon Kindle للنشر أو القراءة المباشرة.</td>
+      </tr>
+      <tr>
+        <td><strong>ملف وورد (.docx)</strong></td>
+        <td>مطابق لتنسيق الـ PDF الطباعي (RTL، رأس وتذييل، هوامش، وشعر) وقابل للتعديل الكامل أو الاستيراد إلى InDesign.</td>
+      </tr>
+      <tr>
+        <td><strong>تقرير الأمانة العلمية (_audit_diff.html)</strong></td>
+        <td>يفتح في المتصفح ليعرض الفروقات النصية قبل المراجعة وبعدها، وفاحص تطابق الهوامش، والمدة الزمنية المستغرقة.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,10 @@
+﻿customtkinter
+PyMuPDF
+python-docx
+EbookLib
+Pillow
+lxml
+arabic-reshaper
+python-bidi
+pytesseract
+certifi

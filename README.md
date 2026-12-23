@@ -6,16 +6,13 @@
 
 ---
 
-## التحميل والتشغيل (ويندوز 10 و11)
+## التحميل والتشغيل
 
-1. حمّل أحدث نسخة محمولة (`Portable.zip`) من صفحة الإصدارات الرسمية فقط:
-   - [آخر إصدار من ArabicBookStudio-Releases](https://github.com/mmq89312-dev/ArabicBookStudio-Releases/releases/latest)
+1. حمّل أحدث نسخة محمولة (`ArabicBookStudio_v2.4_Portable.zip`) وملف البصمة (`ArabicBookStudio_v2.4_Portable.zip.sha256`) من صفحة الإصدارات الرسمية فقط:
+   - [إصدار v2.4.0-beta في ArabicBookStudio-Releases](https://github.com/mmq89312-dev/ArabicBookStudio-Releases/releases/tag/v2.4.0-beta)
+   - بصمة `SHA-256` المرجعية: `758a236ced5a580694af7f0e57c8de8593cd7dd68358b2b3a00c868488160ce0`
 2. فك ضغط الملف المضغوط في أي مجلد على جهازك.
 3. شغّل ملف البرنامج من داخل المجلد المستخرج.
-
-### التحقق الأمني (SmartScreen / Smart App Control)
-- البرنامج **غير موقّع رقمياً** حالياً، لذلك قد يظهر تحذير من ويندوز (SmartScreen أو Smart App Control) عند التشغيل لأول مرة.
-- تأكد دائماً من التحميل من **الرابط الرسمي أعلاه فقط**، وتحقق من بصمة **`SHA-256`** المرفقة بجانب ملف التحميل في صفحة الإصدار قبل تشغيله.
 
 ---
 
@@ -38,4 +35,4 @@
 
 ```bash
 pip install -r requirements.txt
-python heritage_book_converter.py.
+python heritage_book_converter.py

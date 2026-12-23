@@ -76,6 +76,8 @@ def _animate_bg(widget, start_rgb: tuple[int, int, int], end_rgb: tuple[int, int
 
 
 def _attach_button_hover(root, btn: tk.Widget) -> None:
+    try: btn.configure(relief="flat", bd=0, highlightthickness=1, highlightbackground="#365C4E", highlightcolor="#C29553", cursor="hand2")
+    except Exception: pass
     if getattr(btn, "_v65_hover_bound", False):
         return
     try:
@@ -83,16 +85,20 @@ def _attach_button_hover(root, btn: tk.Widget) -> None:
         base_rgb = _hex_to_rgb(root, orig_bg)
         if base_rgb is None:
             return
-        hover_rgb = _shift_color(base_rgb, 20)
+        hover_rgb = _shift_color(base_rgb, 36)
         btn._v65_hover_bound = True
         btn.configure(cursor="hand2")
 
         def _on_enter(_e):
             cur_rgb = _hex_to_rgb(root, str(btn.cget("bg"))) or base_rgb
-            _animate_bg(btn, cur_rgb, hover_rgb, steps=6, step=1)
+            _animate_bg(btn, cur_rgb, hover_rgb, steps=5, step=1)
+            try: btn.configure(highlightthickness=1, highlightbackground="#C29553")
+            except Exception: pass
 
         def _on_leave(_e):
             cur_rgb = _hex_to_rgb(root, str(btn.cget("bg"))) or hover_rgb
+            try: btn.configure(highlightthickness=1, highlightbackground="#285D4D")
+            except Exception: pass
             _animate_bg(btn, cur_rgb, base_rgb, steps=6, step=1)
 
         btn.bind("<Enter>", _on_enter, add="+")
@@ -424,6 +430,71 @@ def apply_modern_polish(root) -> None:
     _fade_in_window(root)
     for delay in (300, 900, 1800):
         try:
-            root.after(delay, lambda r=root: (_fix_bottom_note_and_polish_tree(r, r), _keep_only_epub_cover_button(r), _lock_single_speed_ui(r)))
+            root.after(delay, lambda r=root: (_fix_bottom_note_and_polish_tree(r, r), _keep_only_epub_cover_button(r), _lock_single_speed_ui(r), _attach_book_hint(r, r), _attach_translation_counter(r, r)))
         except Exception:
             pass
+
+
+_HINT_TEXT = "\u202bاختر ملف \u200ePDF\u200f مصوّراً للرقمنة والتنسيق (\u200eDOCX / EPUB\u200f)، أو ملف \u200eDOCX / EPUB\u200f للترجمة بين العربية والإنجليزية.\u202c"
+
+def _attach_book_hint(root, widget):
+    try:
+        for ch in widget.winfo_children():
+            if ch.winfo_class() == "Label":
+                txt = str(ch.cget("text") or "")
+                if "لم يُختر كتاب بعد" in txt or "لم يختر كتاب بعد" in txt:
+                    parent = ch.master
+                    if not getattr(parent, "_book_hint_added", False):
+                        parent._book_hint_added = True
+                        p_bg = str(parent.cget("bg"))
+                        rgb = _hex_to_rgb(root, p_bg) or (25, 34, 31)
+                        lum = 0.299*rgb[0] + 0.587*rgb[1] + 0.114*rgb[2]
+                        hint_fg = "#F2E3B6" if lum < 140 else "#4D3C15"
+                        lbl = tk.Label(parent, text=_HINT_TEXT, bg=p_bg, fg=hint_fg, font=("Segoe UI", 8), anchor="e", justify="right")
+                        lbl.pack(side="right", padx=(8, 14))
+                        parent._book_hint_lbl = lbl
+                    else:
+                        lbl = parent._book_hint_lbl
+                        p_bg = str(parent.cget("bg"))
+                        rgb = _hex_to_rgb(root, p_bg) or (25, 34, 31)
+                        lum = 0.299*rgb[0] + 0.587*rgb[1] + 0.114*rgb[2]
+                        lbl.configure(bg=p_bg, fg="#F2E3B6" if lum < 140 else "#4D3C15")
+            _attach_book_hint(root, ch)
+    except Exception:
+        pass
+import pathlib
+
+
+def _attach_translation_counter(root, widget):
+    try:
+        for ch in widget.winfo_children():
+            if ch.winfo_class()=="Label":
+                txt=str(ch.cget("text") or "")
+                bg=str(ch.cget("bg") or "").lower()
+                if ("المتبقي اليوم:" in txt or "المحوّل اليوم:" in txt) and bg not in ("#ffffff","#f5f5f0","#faf8f5","#fdfbf7","white","systembuttonface"):
+                    parent=ch.master
+                    if not getattr(parent,"_trans_counter_added",False):
+                        parent._trans_counter_added=True
+                        fg=ch.cget("fg"); fnt=ch.cget("font"); t_used=0
+                        try:
+                            import sqlite3, datetime
+                            today=datetime.date.today().isoformat()
+                            base=pathlib.Path(__file__).resolve().parent
+                            for db in base.rglob("cache.sqlite"):
+                                try:
+                                    with sqlite3.connect(str(db)) as con:
+                                        row=con.execute("SELECT requests_count FROM daily_usage WHERE day = ?",(today,)).fetchone()
+                                        if row and row[0]: t_used+=int(row[0])
+                                except Exception: pass
+                        except Exception: pass
+                        hdr_t=tk.Label(parent,text="\u202b\u25cf عداد الترجمة اليومي\u202c",bg=ch.cget("bg"),fg="#F2E3B6",font=("Segoe UI",8,"bold"),anchor="e")
+                        lbl_tr=tk.Label(parent,text=f"\u202bالمترجَم اليوم: {t_used} مقطع\u202c",bg=ch.cget("bg"),fg=fg,font=fnt,anchor="e")
+                        sep=tk.Frame(parent,bg="#285D4D",height=1)
+                        hdr_d=tk.Label(parent,text="\u202b\u25cf عداد الرقمنة اليومي\u202c",bg=ch.cget("bg"),fg="#F2E3B6",font=("Segoe UI",8,"bold"),anchor="e")
+                        for w in (hdr_t,lbl_tr,sep,hdr_d):
+                            if w is sep: w.pack(before=ch,fill="x",padx=4,pady=(5,4))
+                            else: w.pack(before=ch,fill="x",padx=2,pady=(1,0))
+            _attach_translation_counter(root, ch)
+    except Exception:
+        pass
+

@@ -254,4 +254,63 @@ def list_pending_books(rescan: bool = True) -> list[dict]:
                         changed = True
             if changed:
                 save_store(store)
-        return [dict(b) for b in books]
+        return list_translation_jobs() + [dict(b) for b in books]
+
+TRANSLATION_WORK_DIR = (
+    Path(os.environ.get("LOCALAPPDATA", ""))
+    / "ArabicBookStudio"
+    / "_translation_work"
+)
+TRANSLATION_JOBS_FILE = TRANSLATION_WORK_DIR / "jobs.json"
+
+
+def list_translation_jobs() -> list[dict]:
+    if not TRANSLATION_JOBS_FILE.is_file():
+        return []
+    try:
+        raw = json.loads(TRANSLATION_JOBS_FILE.read_text(encoding="utf-8"))
+        if not isinstance(raw, list):
+            return []
+    except Exception:
+        return []
+    out = []
+    for j in raw:
+        status = j.get("status", "in_progress")
+        done = int(j.get("done_chunks", 0) or 0)
+        total = int(j.get("total_chunks", 0) or 0)
+        if status == "done" or (total > 0 and done >= total):
+            continue
+        fp = str(j.get("file_path", "")).strip()
+        if not fp:
+            continue
+        title = Path(fp).stem or "كتاب مترجم"
+        out.append({
+            "id": f"trans:{hash(fp) & 0xFFFFFFFF:x}",
+            "kind": "translation",
+            "title": f"[ترجمة] {title}",
+            "pdf_path": fp,
+            "output_dir": str(Path(fp).parent),
+            "cached_pages": done,
+            "total_pages": total,
+            "api_pages": done,
+            "blank_pages": 0,
+            "failed_count": 0,
+            "status_note": f"ترجمة قيد الإنجاز ({done}/{total})",
+            "updated_at": j.get("updated_at", ""),
+        })
+    return out
+
+
+def remove_translation_job(file_path: str) -> None:
+    if not TRANSLATION_JOBS_FILE.is_file():
+        return
+    try:
+        raw = json.loads(TRANSLATION_JOBS_FILE.read_text(encoding="utf-8"))
+        key = _norm_key(file_path)
+        kept = [j for j in raw if _norm_key(j.get("file_path", "")) != key]
+        TRANSLATION_JOBS_FILE.write_text(
+            json.dumps(kept, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+    except Exception:
+        pass

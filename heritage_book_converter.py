@@ -1,3 +1,12 @@
+
+# === V50_6_UI_WORD_TO_EPUB_START ===
+try:
+    import ui_word_to_epub_widget as _v50_ui_w2e
+    _v50_ui_w2e.install_ui_hook()
+except Exception as _v50_ui_err:
+    print('[V50_UI_HOOK_WARN]', _v50_ui_err)
+# === V50_6_UI_WORD_TO_EPUB_END ===
+
 from pathlib import Path
 import re
 import textwrap
@@ -504,7 +513,7 @@ class BookConverterGUI:
         tk.Frame(sidebar, bg=self.gold, height=2).pack(fill="x", padx=16, pady=(0, 14))
 
         menu_items = [
-            "التحويل والرقمنة",
+            "الرقمنة والترجمة",
             "تنسيق وإخراج الكتاب",
             "الرصيد والإعدادات",
             "الدليل والإرشادات",
@@ -938,7 +947,7 @@ class BookConverterGUI:
 
         self.btn = tk.Button(
             btn_row,
-            text=_ui_txt("بدء التحويل والتنسيق"),
+            text=_ui_txt("بدء الرقمنة"),
             font=(self.font_ui, 10, "bold"),
             bg=self.nav_bg,
             fg="#FFFFFF",
@@ -951,6 +960,22 @@ class BookConverterGUI:
             command=self._start,
         )
         self.btn.pack(side="right")
+
+        self.translate_btn = tk.Button(
+            btn_row,
+            text=_ui_txt("بدء الترجمة"),
+            font=(self.font_ui, 10, "bold"),
+            bg=self.gold,
+            fg="#FFFFFF",
+            activebackground=self.gold_hover,
+            activeforeground="#FFFFFF",
+            relief="flat",
+            width=18,
+            pady=7,
+            cursor="hand2",
+            command=self._start_inline_translation,
+        )
+        self.translate_btn.pack(side="right", padx=(0, 8))
 
         self._icon_stop = _make_control_icon("stop", size=16, color="#FFFFFF")
         self._icon_pause = _make_control_icon("pause", size=16, color="#FFFFFF")
@@ -1561,7 +1586,13 @@ class BookConverterGUI:
         pdf = filedialog.askopenfilename(
             parent=self.root,
             title=_ui_txt("اختر ملف الكتاب PDF"),
-            filetypes=[("PDF files", "*.pdf")],
+            filetypes=[
+                ("جميع الكتب المدعومة (PDF, DOCX, EPUB)", "*.pdf *.docx *.epub"),
+                ("ملفات الكتب المصورة (PDF)", "*.pdf"),
+                ("ملفات وورد منسقة (DOCX)", "*.docx"),
+                ("كتب إلكترونية (EPUB)", "*.epub"),
+                ("كل الملفات", "*.*"),
+            ],
         )
         if not pdf:
             return
@@ -1647,7 +1678,7 @@ class BookConverterGUI:
                 text=_ui_txt(title_txt),
                 font=(self.font_ui, 10, "bold"),
                 bg=self.card_bg,
-                fg=self.nav_bg,
+                fg=("#F3EFE6" if sum(int(self.card_bg.lstrip("#")[i:i+2], 16) for i in (0, 2, 4)) < 380 else "#1B3B2B"),
                 anchor="e",
                 justify=tk.RIGHT,
             ).pack(side="right")
@@ -1662,10 +1693,11 @@ class BookConverterGUI:
                 anchor="w",
             ).pack(side="left")
 
+            unit_lbl = "مقطع" if b.get("kind") == "translation" else "صفحة"
             stats_txt = (
-                f"المنجز: {ui_modern_theme.to_english_digits(str(cached))} من {ui_modern_theme.to_english_digits(str(total))} صفحة ({ui_modern_theme.to_english_digits(str(pct))}%)  •  المتبقي: {ui_modern_theme.to_english_digits(str(rem))} صفحة"
+                f"المنجز: {ui_modern_theme.to_english_digits(str(cached))} من {ui_modern_theme.to_english_digits(str(total))} {unit_lbl} ({ui_modern_theme.to_english_digits(str(pct))}%)  •  المتبقي: {ui_modern_theme.to_english_digits(str(rem))} {unit_lbl}"
                 if total > 0
-                else f"المنجز: {ui_modern_theme.to_english_digits(str(cached))} صفحة محفوظة"
+                else f"المنجز: {ui_modern_theme.to_english_digits(str(cached))} {unit_lbl} محفوظة"
             )
             if failed > 0:
                 stats_txt += f"  •  صفحات تعذرت: {ui_modern_theme.to_english_digits(str(failed))}"
@@ -1674,7 +1706,7 @@ class BookConverterGUI:
                 text=_ui_txt(stats_txt),
                 font=(self.font_ui, 9),
                 bg=self.card_bg,
-                fg=self.nav_bg,
+                fg=("#E2DDD3" if sum(int(self.card_bg.lstrip("#")[i:i+2], 16) for i in (0, 2, 4)) < 380 else "#2C3E35"),
                 anchor="e",
             ).pack(fill="x", pady=(6, 4))
 
@@ -1710,7 +1742,7 @@ class BookConverterGUI:
 
             tk.Button(
                 btns,
-                text=_ui_txt("استكمال التحويل"),
+                text=_ui_txt("إكمال الترجمة" if b.get("kind") == "translation" else "استكمال التحويل"),
                 command=lambda item=b: self._resume_pending_book(item),
                 bg=self.nav_bg,
                 fg="#FFFFFF",
@@ -1765,10 +1797,297 @@ class BookConverterGUI:
         )
         if not ans:
             return
-        pbs.remove_pending_book(book.get("id") or book.get("output_dir", ""))
+        pbs.remove_translation_job(book.get("pdf_path", "")) if book.get("kind") == "translation" else pbs.remove_pending_book(book.get("id") or book.get("output_dir", ""))
         self._refresh_pending_tab()
 
+
+    def _start_inline_translation(self) -> None:
+        if getattr(self, "_conv_active", False):
+            messagebox.showwarning(
+                "تنبيه",
+                _ui_txt("توجد عملية جارية حالياً، انتظر انتهاءها أو أوقفها أولاً."),
+                parent=self.root,
+            )
+            return
+
+        src_path = self.pdf_var.get().strip()
+        if not src_path or not Path(src_path).is_file():
+            messagebox.showwarning(
+                "تنبيه",
+                _ui_txt("الكتب المراد ترجمتها يجب أن تكون بصيغة وورد منسق (DOCX) أو كتاب إلكتروني (EPUB)."),
+                parent=self.root,
+            )
+            return
+
+        ext = Path(src_path).suffix.lower()
+        if ext not in (".docx", ".epub"):
+            messagebox.showwarning(
+                "صيغة غير مدعومة للترجمة",
+                _ui_txt("الكتب المراد ترجمتها يجب أن تكون بصيغة وورد منسق (DOCX) أو كتاب إلكتروني (EPUB)."),
+                parent=self.root,
+            )
+            return
+
+        api_key = self.api_key_var.get().strip()
+        if not api_key:
+            messagebox.showwarning(
+                "تنبيه",
+                _ui_txt("يرجى إدخال مفتاح الاتصال السحابي من قسم (مفتاح API والإعدادات)."),
+                parent=self.root,
+            )
+            return
+
+        # تحليل الملف وحساب الصفحات والتوكنز التقديرية للترجمة
+        try:
+            from translation_studio.parser_gate1 import parse_input_book
+            parsed = parse_input_book(src_path)
+        except Exception as exc:
+            messagebox.showerror("خطأ تحليل الملف", _ui_txt(str(exc)), parent=self.root)
+            return
+
+        chunks = parsed.get("chunks") or []
+        total_chunks = max(1, len(chunks))
+        total_words = int(parsed.get("total_words") or 0)
+        est_pages = max(1, round(total_words / 250))
+        est_tokens = int(total_words * 3.2)
+
+        # تحديث حالة الشريط والـ Logs
+        self._conv_active = True
+        if hasattr(self, "stop_btn"):
+            self.stop_btn.config(state="normal")
+        if hasattr(self, "btn"):
+            self.btn.config(state="disabled")
+        if hasattr(self, "translate_btn"):
+            self.translate_btn.config(state="disabled")
+        if hasattr(self, "_stop_event"):
+            self._stop_event.clear()
+
+        self._append_log(
+            f"[ترجمة مدمجة] الملف: {parsed.get('file_name', Path(src_path).name)} | "
+            f"الصفحات التقديرية: ~{est_pages} صفحة ({total_words:,} كلمة) | "
+            f"التوكنز التقديرية للترجمة: ~{est_tokens:,} توكن | المقاطع: {total_chunks}"
+        )
+        self._set_progress(0, f"تقدير الترجمة: ~{est_pages} صفحة (~{est_tokens:,} توكن) — جاري البدء...")
+
+        def _worker():
+            import datetime
+            import hashlib
+            import json
+            import os
+            try:
+                from translation_studio.cache_manager import TranslationCache, compute_chunk_key
+                from translation_studio.api_client import call_gemini_with_retry, call_claude_with_retry
+                from translation_studio.prompts import build_system_prompt
+                from translation_studio.ui_translation_window import PROMPT_VERSION
+            except Exception as imp_err:
+                self.root.after(0, lambda e=imp_err: self._append_log(f"خطأ تحميل محرك الترجمة: {e}"))
+                self.root.after(0, lambda: setattr(self, "_conv_active", False))
+                return
+
+            work_dir = Path(os.environ.get("LOCALAPPDATA", "")) / "ArabicBookStudio" / "_translation_work"
+            work_dir.mkdir(parents=True, exist_ok=True)
+            jobs_file = work_dir / "jobs.json"
+            cache = TranslationCache(work_dir)
+
+            def _update_job(done_cnt: int, status_val: str = "in_progress"):
+                try:
+                    raw = json.loads(jobs_file.read_text(encoding="utf-8")) if jobs_file.is_file() else []
+                    if not isinstance(raw, list):
+                        raw = []
+                except Exception:
+                    raw = []
+                norm = str(Path(src_path)).lower()
+                raw = [j for j in raw if str(j.get("file_path", "")).lower() != norm]
+                raw.append({
+                    "file_path": src_path,
+                    "done_chunks": done_cnt,
+                    "total_chunks": total_chunks,
+                    "status": status_val,
+                    "updated_at": datetime.datetime.now().isoformat(timespec="seconds"),
+                })
+                jobs_file.write_text(json.dumps(raw, ensure_ascii=False, indent=2), encoding="utf-8")
+
+            use_claude = api_key.startswith("sk-ant-")
+            model = "claude-3-5-haiku-latest" if use_claude else "gemini-3.5-flash-lite"
+
+            # كشف تلقائي للغة وتخصص الكتاب عبر الذكاء الاصطناعي من عيّنة البداية
+            sample_txt = "\n".join((c.get("text") or "") for c in chunks[:8])[:2500]
+            ar_chars = sum(1 for ch in sample_txt if "\u0600" <= ch <= "\u06FF")
+            en_chars = sum(1 for ch in sample_txt if "a" <= ch.lower() <= "z")
+            direction = "ar2en" if ar_chars >= en_chars else "en2ar"
+
+            dom1, dom2 = "religious_phil_lit", ""
+            try:
+                detect_prompt = (
+                    "صنّف هذا المقتطف من كتاب إلى تخصص رئيسي واحد وتخصص ثانوي اختياري "
+                    "من القائمة التالية فقط: religious_phil_lit, natural_sciences, psychology_behavior, technology. "
+                    "أجب بصيغة JSON فقط مثل: {\"dom1\": \"religious_phil_lit\", \"dom2\": \"\"}"
+                )
+                det_res = (call_claude_with_retry if use_claude else call_gemini_with_retry)(
+                    api_key=api_key,
+                    system_prompt=detect_prompt,
+                    user_text=sample_txt,
+                    model=model,
+                    on_status=lambda m: None,
+                    stop_event=stop_ev,
+                )
+                if det_res.get("ok"):
+                    import re as _re
+                    m_json = _re.search(r"\{.*?\}", det_res.get("text", ""), _re.S)
+                    if m_json:
+                        d_obj = json.loads(m_json.group(0))
+                        valid_doms = {"religious_phil_lit", "natural_sciences", "psychology_behavior", "technology"}
+                        if d_obj.get("dom1") in valid_doms:
+                            dom1 = d_obj["dom1"]
+                        if d_obj.get("dom2") in valid_doms and d_obj.get("dom2") != dom1:
+                            dom2 = d_obj["dom2"]
+            except Exception:
+                pass
+
+            dir_lbl = "عربي → إنجليزي" if direction == "ar2en" else "إنجليزي → عربي"
+            self.root.after(
+                0,
+                lambda: self._append_log(
+                    f"[تحليل ذكي تلقائي] الاتجاه: {dir_lbl} | التخصص الرئيسي: {dom1}"
+                    + (f" | الثانوي: {dom2}" if dom2 else "")
+                ),
+            )
+            sys_prompt = build_system_prompt(dom1, dom2, direction)
+            g_hash = hashlib.sha256(b"empty_glossary").hexdigest()[:12]
+            stop_ev = getattr(self, "_stop_event", None)
+
+            # فحص السقف اليومي للترجمة قبل البدء
+            daily_limit = 250
+            try:
+                usage_now = cache.get_today_usage()
+                used_reqs = int(usage_now.get("requests", 0))
+            except Exception:
+                used_reqs = 0
+
+            if used_reqs >= daily_limit:
+                msg_lim = "انتهى الرصيد اليومي للترجمة. جميع المقاطع المترجمة محفوظة في الكاش، يمكنك الإكمال غداً."
+                self.root.after(0, lambda: self._set_progress(0, "انتهى الرصيد اليومي للترجمة — أكمل غداً"))
+                self.root.after(0, lambda: self._append_log("⚠️ " + msg_lim))
+                self.root.after(0, lambda: messagebox.showwarning("انتهى رصيد الترجمة اليومي", _ui_txt(msg_lim), parent=self.root))
+                def _cleanup_lim():
+                    self._conv_active = False
+                    if hasattr(self, "stop_btn"):
+                        self.stop_btn.config(state="disabled")
+                    if hasattr(self, "btn"):
+                        self.btn.config(state="normal")
+                    if hasattr(self, "translate_btn"):
+                        self.translate_btn.config(state="normal")
+                self.root.after(0, _cleanup_lim)
+                return
+
+            done_cnt = 0
+            try:
+                for idx, ch in enumerate(chunks, 1):
+                    if stop_ev is not None and stop_ev.is_set():
+                        self.root.after(0, lambda i=idx: self._append_log(f"توقف مؤقت عند المقطع {i}/{total_chunks}. تم حفظ كل ما سبق في الكاش."))
+                        self.root.after(0, lambda i=idx: self._set_progress(int((i - 1) / total_chunks * 100), f"متوقف مؤقتاً ({i - 1}/{total_chunks})"))
+                        _update_job(done_cnt, "in_progress")
+                        break
+
+                    try:
+                        if int(cache.get_today_usage().get("requests", 0)) >= daily_limit:
+                            msg_lim = "انتهى الرصيد اليومي للترجمة. تم حفظ كل المقاطع السابقة في الكاش، يمكنك الإكمال غداً."
+                            self.root.after(0, lambda d=done_cnt: self._set_progress(int(d / total_chunks * 100), "انتهى الرصيد اليومي للترجمة — أكمل غداً"))
+                            self.root.after(0, lambda: self._append_log("⚠️ " + msg_lim))
+                            self.root.after(0, lambda: messagebox.showwarning("انتهى رصيد الترجمة اليومي", _ui_txt(msg_lim), parent=self.root))
+                            _update_job(done_cnt, "in_progress")
+                            break
+                    except Exception:
+                        pass
+
+                    ckey = compute_chunk_key(ch["text"], direction, dom1, dom2, PROMPT_VERSION, model, g_hash)
+                    cached = cache.get_chunk(ckey)
+                    if cached and cached.get("status") == "done":
+                        done_cnt += 1
+                        pct = int(done_cnt / total_chunks * 100)
+                        self.root.after(0, lambda p=pct, d=done_cnt: self._set_progress(p, f"ترجمة ({d}/{total_chunks}) — من الكاش"))
+                        continue
+
+                    res = (call_claude_with_retry if use_claude else call_gemini_with_retry)(
+                        api_key=api_key,
+                        system_prompt=sys_prompt,
+                        user_text=ch["text"],
+                        model=model,
+                        on_status=lambda m: self.root.after(0, lambda msg=m: self._append_log(msg)),
+                        stop_event=stop_ev,
+                    )
+                    if res.get("paused"):
+                        _update_job(done_cnt, "in_progress")
+                        break
+                    if res.get("daily_limit") or "429" in str(res.get("error", "")) or "limit" in str(res.get("error", "")).lower():
+                        msg_lim = "انتهى الرصيد اليومي للترجمة أو تم بلوغ حد الطلبات. جميع المقاطع السابقة محفوظة في الكاش."
+                        self.root.after(0, lambda d=done_cnt: self._set_progress(int(d / total_chunks * 100), "انتهى الرصيد اليومي للترجمة"))
+                        self.root.after(0, lambda: self._append_log("⚠️ " + msg_lim))
+                        self.root.after(0, lambda: messagebox.showwarning("انتهى رصيد الترجمة اليومي", _ui_txt(msg_lim), parent=self.root))
+                        _update_job(done_cnt, "in_progress")
+                        break
+                    if res.get("ok"):
+                        cache.save_chunk(ckey, ch["chunk_id"], ch.get("kind", "p"), ch.get("level", 0), ch["text"], res.get("text", ""), "done")
+                        done_cnt += 1
+                        pct = int(done_cnt / total_chunks * 100)
+                        self.root.after(0, lambda p=pct, d=done_cnt: self._set_progress(p, f"جاري الترجمة ({d}/{total_chunks})"))
+                        self.root.after(0, lambda d=done_cnt, cid=ch["chunk_id"]: self._append_log(f"[{d}/{total_chunks}] تم حفظ: {cid}"))
+                        _update_job(done_cnt, "in_progress")
+                else:
+                    _update_job(total_chunks, "done")
+                    self.root.after(0, lambda: self._set_progress(100, "اكتملت الترجمة وحُفظت جميع المقاطع"))
+                    self.root.after(0, lambda: self._append_log("✅ اكتملت الترجمة وحُفظت جميع المقاطع في الكاش بنجاح."))
+            finally:
+                def _cleanup():
+                    self._conv_active = False
+                    if hasattr(self, "stop_btn"):
+                        self.stop_btn.config(state="disabled")
+                    if hasattr(self, "btn"):
+                        self.btn.config(state="normal")
+                    if hasattr(self, "translate_btn"):
+                        self.translate_btn.config(state="normal")
+                    if hasattr(self, "_refresh_pending_tab"):
+                        self._refresh_pending_tab()
+                self.root.after(0, _cleanup)
+
+        import threading
+        threading.Thread(target=_worker, daemon=True).start()
+
     def _resume_pending_book(self, book: dict) -> None:
+        if book.get("kind") == "translation":
+            fp = str(book.get("pdf_path") or book.get("file_path") or "").strip()
+            if not fp or not Path(fp).is_file():
+                # بحث تلقائي في jobs.json عن الملف المحفوظ فعلياً
+                import json, os
+                jobs_file = Path(os.environ.get("LOCALAPPDATA", "")) / "ArabicBookStudio" / "_translation_work" / "jobs.json"
+                if jobs_file.is_file():
+                    try:
+                        jobs = json.loads(jobs_file.read_text(encoding="utf-8"))
+                        if isinstance(jobs, list):
+                            title_hint = str(book.get("title") or "").replace("[ترجمة]", "").strip()
+                            for j in reversed(jobs):
+                                cand = str(j.get("file_path") or "").strip()
+                                if cand and Path(cand).is_file():
+                                    if not title_hint or title_hint in cand:
+                                        fp = cand
+                                        break
+                    except Exception:
+                        pass
+            if not fp or not Path(fp).is_file():
+                picked = filedialog.askopenfilename(
+                    title="حدد ملف الكتاب الأصلي لإكمال الترجمة",
+                    filetypes=[
+                        ("ملفات وورد أو كتاب إلكتروني", "*.docx *.epub"),
+                        ("ملفات وورد منسقة (DOCX)", "*.docx"),
+                        ("كتب إلكترونية (EPUB)", "*.epub"),
+                    ],
+                )
+                if not picked:
+                    return
+                fp = picked
+            self.pdf_var.set(fp)
+            self._start_inline_translation()
+            return
         if getattr(self, "_conv_active", False):
             messagebox.showwarning(
                 "تنبيه",
@@ -1979,7 +2298,7 @@ class BookConverterGUI:
         steps = [
             (
                 "١ — اختيار الكتاب والمجلد:",
-                "حدّد ملف الكتاب المصوّر ومجلد حفظ المخرجات من قسم التحويل والرقمنة.",
+                "حدّد ملف الكتاب المصوّر ومجلد حفظ المخرجات من قسم الرقمنة والترجمة.",
             ),
             (
                 "٢ — تقدير التوكنز والنطاق:",
@@ -2346,26 +2665,54 @@ class BookConverterGUI:
         threading.Thread(target=_worker, daemon=True).start()
 
     def _pick_pdf(self) -> None:
-        p = filedialog.askopenfilename(filetypes=[("ملفات الكتب المصوّرة", "*.pdf")])
-        if p:
-            self.pdf_var.set(p)
-            if not self.out_var.get():
-                self.out_var.set(str(Path(p).parent / f"{Path(p).stem}_رقمنة"))
+        p = filedialog.askopenfilename(
+            filetypes=[
+                ("جميع الكتب المدعومة (PDF, DOCX, EPUB)", "*.pdf *.docx *.epub"),
+                ("ملفات الكتب المصوّرة (PDF)", "*.pdf"),
+                ("ملفات وورد منسقة (DOCX)", "*.docx"),
+                ("كتب إلكترونية (EPUB)", "*.epub"),
+                ("كل الملفات", "*.*"),
+            ]
+        )
+        if not p:
+            return
+        self.pdf_var.set(p)
+        ext = Path(p).suffix.lower()
+        if not self.out_var.get():
+            suffix = "_ترجمة" if ext in (".docx", ".epub") else "_رقمنة"
+            self.out_var.set(str(Path(p).parent / f"{Path(p).stem}{suffix}"))
+
+        if ext in (".docx", ".epub"):
             try:
-                doc = fitz.open(p)
-                self.total_doc_pages = len(doc)
-                doc.close()
-                self.total_pages_var.set(_ui_txt(f"إجمالي الصفحات: {self.total_doc_pages}"))
-                self.from_page_var.set(ui_modern_theme.to_english_digits("1"))
-                self.to_page_var.set(
-                    ui_modern_theme.to_english_digits(str(min(self.total_doc_pages, 20)))
-                    if self.total_doc_pages > 0
-                    else ui_modern_theme.to_english_digits("1")
-                )
-                self._quick_update_estimate_label()
+                from translation_studio.parser_gate1 import parse_input_book
+                parsed = parse_input_book(p)
+                words = int(parsed.get("total_words") or 0)
+                est_pages = max(1, round(words / 250))
+                est_tokens = int(words * 3.2)
+                self.total_doc_pages = est_pages
+                self.total_pages_var.set(_ui_txt(f"كتاب جاهز للترجمة — ~{est_pages} صفحة ({words:,} كلمة)"))
+                if hasattr(self, "est_var"):
+                    self.est_var.set(_ui_txt(f"تقدير الترجمة: ~{est_tokens:,} توكن (~{est_pages} صفحة)"))
             except Exception:
                 self.total_doc_pages = 0
-                self.total_pages_var.set(_ui_txt("تعذر قراءة عدد الصفحات."))
+                self.total_pages_var.set(_ui_txt("كتاب جاهز للترجمة (DOCX / EPUB)"))
+            return
+
+        try:
+            doc = fitz.open(p)
+            self.total_doc_pages = len(doc)
+            doc.close()
+            self.total_pages_var.set(_ui_txt(f"إجمالي الصفحات: {self.total_doc_pages}"))
+            self.from_page_var.set(ui_modern_theme.to_english_digits("1"))
+            self.to_page_var.set(
+                ui_modern_theme.to_english_digits(str(min(self.total_doc_pages, 20)))
+                if self.total_doc_pages > 0
+                else ui_modern_theme.to_english_digits("1")
+            )
+            self._quick_update_estimate_label()
+        except Exception:
+            self.total_doc_pages = 0
+            self.total_pages_var.set(_ui_txt("تعذر قراءة عدد الصفحات."))
 
     def _pick_out(self) -> None:
         d = filedialog.askdirectory()
@@ -2879,6 +3226,9 @@ def main() -> None:
     try:
         root = tk.Tk()
         BookConverterGUI(root)
+        # === ABS_TRANSLATION_STUDIO_SIDEBAR_HOOK ===
+        # تم دمج زر (بدء الترجمة) مباشرة في الواجهة الرئيسية بجانب (بدء الرقمنة)
+        # === END ABS_TRANSLATION_STUDIO_SIDEBAR_HOOK ===
         root.mainloop()
     except Exception:
         tb_text = traceback.format_exc()
@@ -4783,12 +5133,35 @@ def _v24_build_true_epub_viewer(epub_path: Path) -> Path:
 </div>
 
 <script>
+  // V39_SEAMLESS_EPUB_NAV
   let fz = 21;
+  let curCh = 0;
   let curPage = 0;
   let totalPages = 1;
   let pageW = 460;
+  let wheelLock = false;
 
-  function recalcPages(reset) {{
+  function getTotalCh() {{
+    return document.querySelectorAll('.chapter').length;
+  }}
+
+  function highlightNav(i) {{
+    const btns = document.querySelectorAll('.sim-sidebar button');
+    btns.forEach((b, idx) => {{
+      if (idx === i) {{
+        b.style.outline = '2px solid #d4af37';
+        b.style.background = '#1f4d3a';
+        b.style.color = '#ffffff';
+        try {{ b.scrollIntoView({{ block: 'nearest', behavior: 'smooth' }}); }} catch(e) {{}}
+      }} else {{
+        b.style.outline = '';
+        b.style.background = '';
+        b.style.color = '';
+      }}
+    }});
+  }}
+
+  function recalcPages(reset, goToEnd) {{
     const vp = document.getElementById('vp');
     const flow = document.getElementById('flow');
     pageW = Math.floor(vp.getBoundingClientRect().width);
@@ -4799,33 +5172,59 @@ def _v24_build_true_epub_viewer(epub_path: Path) -> Path:
     if (reset) curPage = 0;
     requestAnimationFrame(() => {{
       totalPages = Math.max(1, Math.round(flow.scrollWidth / pageW));
-      if (curPage >= totalPages) curPage = totalPages - 1;
+      if (goToEnd) {{
+        curPage = totalPages - 1;
+      }} else if (curPage >= totalPages) {{
+        curPage = totalPages - 1;
+      }}
       applySlide();
     }});
   }}
 
   function applySlide() {{
     const flow = document.getElementById('flow');
+    const totalCh = getTotalCh();
     flow.style.transform = `translateX(${{curPage * pageW}}px)`;
-    document.getElementById('pgInfo').textContent = `صفحة ${{curPage + 1}} من ${{totalPages}}`;
-    document.getElementById('btnPrev').disabled = (curPage <= 0);
-    document.getElementById('btnNext').disabled = (curPage >= totalPages - 1);
+    document.getElementById('pgInfo').textContent = `الفصل ${{curCh + 1}}/${{totalCh}} • صفحة ${{curPage + 1}} من ${{totalPages}}`;
+    document.getElementById('btnPrev').disabled = (curCh <= 0 && curPage <= 0);
+    document.getElementById('btnNext').disabled = (curCh >= totalCh - 1 && curPage >= totalPages - 1);
   }}
 
   function stepPage(delta) {{
     const next = curPage + delta;
+    const totalCh = getTotalCh();
     if (next >= 0 && next < totalPages) {{
       curPage = next;
       applySlide();
+    }} else if (delta > 0 && curCh < totalCh - 1) {{
+      showCh(curCh + 1, false);
+    }} else if (delta < 0 && curCh > 0) {{
+      showCh(curCh - 1, true);
     }}
   }}
 
-  function showCh(i) {{
-    document.querySelectorAll('.chapter').forEach((el, idx) => {{
+  function showCh(i, goToEnd) {{
+    const chapters = document.querySelectorAll('.chapter');
+    if (i < 0 || i >= chapters.length) return;
+    curCh = i;
+    chapters.forEach((el, idx) => {{
       el.style.display = (idx === i) ? 'block' : 'none';
     }});
-    recalcPages(true);
+    highlightNav(i);
+    recalcPages(true, !!goToEnd);
   }}
+
+  document.addEventListener('wheel', (e) => {{
+    if (!e.target.closest('#vp')) return;
+    e.preventDefault();
+    if (wheelLock) return;
+    wheelLock = true;
+    setTimeout(() => {{ wheelLock = false; }}, 220);
+    if (e.deltaY > 0) stepPage(1);
+    else if (e.deltaY < 0) stepPage(-1);
+  }}, {{ passive: false }});
+
+  window.addEventListener('load', () => highlightNav(0));
 
   function setSize(cls) {{
     const d = document.getElementById('dev');
@@ -5142,5 +5541,289 @@ def _v29_clean_arabic_text(text: str) -> str:
     return text.strip()
 
 
+
+# === V38_FULL_POLISH ===
+def _v38_walk_widgets(root):
+    yield root
+    try:
+        for ch in root.winfo_children():
+            yield from _v38_walk_widgets(ch)
+    except Exception:
+        pass
+
+
+def _v38_set_label_text(lbl, text: str) -> None:
+    try:
+        tv_name = str(lbl.cget("textvariable") or "").strip()
+        if tv_name:
+            lbl.tk.globalsetvar(tv_name, text)
+        lbl.configure(text=text)
+    except Exception:
+        try:
+            lbl.configure(text=text)
+        except Exception:
+            pass
+
+
+def _v38_read_daily_state(gui):
+    """قراءة السقف اليومي والمستخدم وحالة التفعيل من الواجهة أو من pending_books.json."""
+    enforce, limit, used = False, 300, 0
+    got_from_ui = False
+    try:
+        if hasattr(gui, "pending_enforce_var") and hasattr(gui, "pending_limit_var"):
+            enforce = bool(gui.pending_enforce_var.get())
+            l_raw = str(gui.pending_limit_var.get() or "").strip()
+            u_raw = str(gui.pending_used_var.get() or "0").strip() if hasattr(gui, "pending_used_var") else "0"
+            if l_raw.isdigit():
+                limit = max(1, int(l_raw))
+            if u_raw.isdigit():
+                used = max(0, int(u_raw))
+            got_from_ui = True
+    except Exception:
+        pass
+
+    if not got_from_ui:
+        try:
+            import json as _json
+            cfg = Path(__file__).resolve().parent / "pending_books.json"
+            if cfg.exists():
+                d = _json.loads(cfg.read_text(encoding="utf-8"))
+                if isinstance(d, dict):
+                    enforce = bool(d.get("enforce", False))
+                    limit = max(1, int(d.get("limit", 300)))
+                    used = max(0, int(d.get("used", 0)))
+        except Exception:
+            pass
+    return enforce, limit, used
+
+
+def _v38_sync_sidebar(gui) -> None:
+    """توحيد عدّاد الشريط الجانبي ومنع رجوعه إلى 150."""
+    import tkinter as _tk
+
+    root = getattr(gui, "root", None) or getattr(gui, "master", None)
+    if root is None:
+        return
+
+    enforce, limit, used = _v38_read_daily_state(gui)
+    if not enforce:
+        rem_txt = f"المحوّل اليوم: {used} صفحة"
+        cap_txt = "السقف اليومي: غير محدود"
+    else:
+        rem = max(0, limit - used)
+        rem_txt = f"المتبقي اليوم: {rem} صفحة"
+        cap_txt = f"السقف اليومي: {limit} صفحة"
+
+    for w in _v38_walk_widgets(root):
+        if isinstance(w, _tk.Label):
+            try:
+                cur = str(w.cget("text") or "")
+                bg = str(w.cget("bg") or "").lower()
+            except Exception:
+                continue
+
+            # استهداف بطاقة الشريط الجانبي الداكنة فقط
+            is_sidebar = bg not in ("#ffffff", "#f5f5f0", "#faf8f5", "#fdfbf7", "white", "systembuttonface")
+            if not is_sidebar:
+                continue
+
+            if ("المتبقي التقديري" in cur) or ("المتبقي اليوم:" in cur) or ("المحوّل اليوم:" in cur):
+                if cur != rem_txt:
+                    _v38_set_label_text(w, rem_txt)
+            elif ("السقف اليومي التقديري" in cur) or ("السقف اليومي التقد" in cur) or cur.startswith("السقف اليومي:"):
+                if cur != cap_txt:
+                    _v38_set_label_text(w, cap_txt)
+
+
+def _v38_is_worker_active(gui) -> bool:
+    for attr in (
+        "_worker_thread", "worker_thread", "convert_thread", "_convert_thread",
+        "_job_thread", "job_thread", "_active_thread",
+    ):
+        t = getattr(gui, attr, None)
+        if t is not None and hasattr(t, "is_alive"):
+            try:
+                if t.is_alive():
+                    return True
+            except Exception:
+                pass
+    for attr in ("is_converting", "_is_converting", "converting", "_converting", "running", "_running"):
+        val = getattr(gui, attr, None)
+        if isinstance(val, bool) and val:
+            return True
+    return False
+
+
+def _v38_fix_card_statuses(gui) -> None:
+    """تصحيح حالة بطاقات الكتب: مكتمل ✓ عند 100%، ومتوقف مؤقتاً عند عدم وجود تحويل نشط."""
+    import tkinter as _tk
+
+    host = getattr(gui, "pending_list_frame", None)
+    if host is None:
+        return
+
+    active = _v38_is_worker_active(gui)
+    for card in host.winfo_children():
+        labels = [w for w in _v38_walk_widgets(card) if isinstance(w, _tk.Label)]
+        card_texts = []
+        for lbl in labels:
+            try:
+                card_texts.append(str(lbl.cget("text") or ""))
+            except Exception:
+                pass
+
+        is_done = any(("(100%)" in t or "المتبقي: 0" in t or "المتبقي: ٠" in t) for t in card_texts)
+
+        for lbl in labels:
+            try:
+                txt = str(lbl.cget("text") or "").strip()
+            except Exception:
+                continue
+            norm = txt.replace("\u0650", "")  # إزالة الكسرة من "جارِ"
+            is_running_lbl = (
+                norm.startswith("جار الاستكمال")
+                or norm.startswith("جار التحويل")
+                or txt in ("التحويل متوقف مؤقتاً", "التحويل متوقف مؤقتا")
+            )
+            if not is_running_lbl:
+                continue
+
+            if is_done:
+                lbl.configure(text="مكتمل ✓", fg="#1b5e20")
+            elif not active:
+                lbl.configure(text="التحويل متوقف مؤقتاً", fg="#b26a00")
+
+
+def _v38_place_recommended_hint(gui) -> None:
+    """إضافة سطر التوصية العربي المرتب في سطر مستقل أسفل صف الإعدادات."""
+    import tkinter as _tk
+
+    root = getattr(gui, "root", None) or getattr(gui, "master", None)
+    if root is None:
+        return
+
+    row_frame = None
+    for w in _v38_walk_widgets(root):
+        if isinstance(w, _tk.Checkbutton):
+            try:
+                t = str(w.cget("text") or "")
+            except Exception:
+                continue
+            if "إيقاف التحويل الكامل" in t:
+                row_frame = w.master
+                break
+
+    if row_frame is None:
+        return
+
+    card_frame = getattr(row_frame, "master", None) or row_frame
+    if getattr(card_frame, "_v38_hint_added", False):
+        return
+
+    try:
+        hint_raw = "توصية: 200 صفحة يومياً للباقة المجانية، ويُترك غير محدود افتراضياً أو عند تفعيل الفوترة"
+        hint_txt = _ui_txt(hint_raw) if "_ui_txt" in globals() else hint_raw
+        lbl = _tk.Label(
+            card_frame,
+            text=hint_txt,
+            fg="#1b5e20",
+            bg=card_frame.cget("bg"),
+            font=("Tahoma", 9, "bold"),
+            justify="right",
+            anchor="e",
+            wraplength=820,
+        )
+        lbl.pack(fill="x", padx=12, pady=(4, 6), after=row_frame)
+        card_frame._v38_hint_added = True
+    except Exception:
+        pass
+
+
+def _v38_start_watchdog(gui) -> None:
+    if getattr(gui, "_v38_watchdog_started", False):
+        return
+    gui._v38_watchdog_started = True
+    root = getattr(gui, "root", None) or getattr(gui, "master", None)
+    if root is None:
+        return
+
+    def _tick():
+        try:
+            _v38_sync_sidebar(gui)
+            _v38_fix_card_statuses(gui)
+        except Exception:
+            pass
+        try:
+            root.after(2000, _tick)
+        except Exception:
+            pass
+
+    root.after(300, _tick)
+
+
+def _v38_bind_live_vars(gui) -> None:
+    if getattr(gui, "_v38_vars_bound", False):
+        return
+    gui._v38_vars_bound = True
+
+    def _on_change(*_args):
+        try:
+            _v38_sync_sidebar(gui)
+        except Exception:
+            pass
+
+    for attr in ("pending_limit_var", "pending_used_var", "pending_enforce_var"):
+        v = getattr(gui, attr, None)
+        if v is not None and hasattr(v, "trace_add"):
+            try:
+                v.trace_add("write", _on_change)
+            except Exception:
+                pass
+
+
+if "BookConverterGUI" in globals() and not getattr(BookConverterGUI, "_is_v38_polished", False):
+    _prev_build_38 = getattr(BookConverterGUI, "_build_pending_page", None)
+    _prev_save_38 = getattr(BookConverterGUI, "_save_pending_settings", None)
+    _prev_refresh_38 = getattr(BookConverterGUI, "_refresh_pending_tab", None)
+
+    if callable(_prev_build_38):
+        def _build_pending_38(self, parent, *a, **kw):
+            res = _prev_build_38(self, parent, *a, **kw)
+            try:
+                _v38_place_recommended_hint(self)
+                _v38_bind_live_vars(self)
+                _v38_sync_sidebar(self)
+                _v38_fix_card_statuses(self)
+                _v38_start_watchdog(self)
+            except Exception:
+                pass
+            return res
+        BookConverterGUI._build_pending_page = _build_pending_38
+
+    if callable(_prev_save_38):
+        def _save_pending_38(self, *a, **kw):
+            res = _prev_save_38(self, *a, **kw)
+            try:
+                _v38_sync_sidebar(self)
+            except Exception:
+                pass
+            return res
+        BookConverterGUI._save_pending_settings = _save_pending_38
+
+    if callable(_prev_refresh_38):
+        def _refresh_pending_38(self, *a, **kw):
+            res = _prev_refresh_38(self, *a, **kw)
+            try:
+                _v38_sync_sidebar(self)
+                _v38_fix_card_statuses(self)
+            except Exception:
+                pass
+            return res
+        BookConverterGUI._refresh_pending_tab = _refresh_pending_38
+
+    BookConverterGUI._is_v38_polished = True
+
+
 if __name__ == "__main__":
     main()
+
